@@ -1,0 +1,39 @@
+# .github/workflows/build-fn-aim.yml
+name: Build libfn_aim
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'fn_aim.cpp'
+      - '.github/workflows/build-fn-aim.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26d
+          link-to-sdk: true
+
+      - name: Build arm64-v8a
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang++ \
+            -shared -fPIC -O2 -std=c++17 \
+            -o libfn_aim.so \
+            fn_aim.cpp \
+            -llog
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libfn_aim-arm64
+          path: libfn_aim.so
